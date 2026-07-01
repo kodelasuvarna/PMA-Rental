@@ -93,8 +93,8 @@ def login():
     conn = get_project_db()
     cursor = conn.cursor(dictionary=True)
     cursor.execute(
-        "SELECT * FROM users WHERE User_Name=%s AND Password=MD5(%s)",
-        (username, password)
+    "SELECT * FROM users WHERE User_Name=%s AND Password=%s",
+    (username, password)
     )
     user = cursor.fetchone()
     cursor.close()
@@ -236,21 +236,33 @@ def add_owner():
         if 'conn' in locals(): conn.close()
 # ---------------- MODIFY OWNER ----------------
 @app.route("/modify_owner_page", methods=["POST"])
+@app.route("/modify_owner_page", methods=["POST"])
 def modify_owner_page():
     """
     Search and return owner details as JSON (for React frontend).
     """
+
     owner_code = request.json.get("owner_code")
+
+    # Convert OW00001 -> 1
+    if str(owner_code).upper().startswith("OW"):
+        owner_code = int(str(owner_code)[2:])
+
     if not owner_code:
         return jsonify({"success": False, "message": "owner_code is required"}), 400
 
     try:
         conn = get_owners_db()
         cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT * FROM owner WHERE owner_code=%s", (owner_code,))
+
+        cursor.execute(
+            "SELECT * FROM owner WHERE owner_code=%s",
+            (owner_code,)
+        )
+
         owner_data = cursor.fetchone()
-        cursor.close()
-        conn.close()
+
+
 
         if not owner_data:
             return jsonify({"success": False, "message": f"No owner found with code {owner_code}"}), 404
@@ -355,8 +367,23 @@ import base64
 from flask import Response
 
 # ---------------- GET OWNER WITH BASE64 IMAGES ----------------
-@app.route("/owners/<int:owner_code>", methods=["GET"])
+@app.route("/owners/<owner_code>", methods=["GET"])
 def get_owner(owner_code):
+
+    # Convert OW00003 -> 3
+    if owner_code.upper().startswith("OW"):
+        owner_code = int(owner_code[2:])
+
+    conn = get_owners_db()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT * FROM owner WHERE owner_code=%s",
+        (owner_code,)
+    )
+
+    owner = cursor.fetchone()
+
     conn = get_owners_db()
     cursor = conn.cursor(dictionary=True)
     cursor.execute("SELECT * FROM owner WHERE owner_code=%s", (owner_code,))
@@ -371,9 +398,26 @@ def get_owner(owner_code):
                 owner[field] = base64.b64encode(owner[field]).decode("utf-8")
             else:
                 owner[field] = None
-        return jsonify({"success": True, "owner": owner})
+
+        # Convert dates for React date inputs
+        for field in [
+            "date_of_birth",
+            "visa_expiry_date",
+            "passport_expiry_date"
+        ]:
+            if owner.get(field):
+                owner[field] = owner[field].strftime("%Y-%m-%d")
+
+        return jsonify({
+            "success": True,
+            "owner": owner
+        })
+
     else:
-        return jsonify({"success": False, "message": "Owner not found"}), 404
+        return jsonify({
+            "success": False,
+            "message": "Owner not found"
+        }), 404
 
 # ---------------- GET OWNER IMAGE DIRECTLY ----------------
 @app.route("/owner_image/<int:owner_code>/<img_type>")
@@ -493,6 +537,7 @@ def add_property():
         next_code = max_id + 1
 
         # Columns in DB
+        
         columns = [
             "property_code","primary_owner_code","developer_name","building_name","property_type",
             "name","address1","address2","city","state","country","zip_code","municipality_number",
@@ -507,10 +552,27 @@ def add_property():
 
         # Columns that are numeric
         numeric_fields = [
-            "land_area","carpet_area","builtup_area","bedrooms","bathrooms","washrooms",
-            "car_parkings","servant_rooms","balconies","property_value","expected_rent_value",
-            "mtd_income","ytd_income","mtd_expense","ytd_expense","purchase_value",
-            "construction_cost","renovation_cost","registration","transfer_fees","misc_expense"
+            "land_area",
+            "carpet_area",
+            "builtup_area",
+            "bedrooms",
+            "bathrooms",
+            "washrooms",
+            "car_parkings",
+            "servant_rooms",
+            "balconies",
+            "property_value",
+            "expected_rent_value",
+            "mtd_income",
+            "ytd_income",
+            "mtd_expense",
+            "ytd_expense",
+            "purchase_value",
+            "construction_cost",
+            "renovation_cost",
+            "transfer_fees",
+            "misc_expense"
+            
         ]
 
         values = []
@@ -541,8 +603,18 @@ def add_property():
 
         placeholders = ",".join(["%s"] * len(columns))
         sql = f"INSERT INTO property ({','.join(columns)}) VALUES ({placeholders})"
+        #  print("FORM DATA =", request.form) #
+        print("================================")
+        print("FORM DATA RECEIVED")
+        print(dict(request.form))
+
+        for i, col in enumerate(columns):
+             print(col, "=", values[i])
+
+        print("================================")
 
         cursor.execute(sql, tuple(values))
+      # cur.execute(query, values)
         conn.commit()
 
         cursor.close()
@@ -558,12 +630,33 @@ def modify_property():
     try:
         # ---- SEARCH ----
         if request.form.get("search_property_code"):
-            search_code = request.form["search_property_code"]
+            search_code = request.form["search_property_code"].strip().upper()
+
+            print("SEARCH_CODE =", search_code)
+
+            # Convert PW00001 / PR00001 -> 1
+            if search_code.startswith(("PW", "PR")):
+                search_code = int(search_code[2:])
+
             conn = get_owners_db()
             cur = conn.cursor(dictionary=True)
-            cur.execute("SELECT * FROM property WHERE property_code=%s", (search_code,))
-            property_data = cur.fetchone()
 
+            cur.execute(
+                "SELECT * FROM property WHERE property_code=%s",
+                (search_code,)
+            )
+
+            property_data = cur.fetchone()
+            if property_data:
+                if property_data.get("creation_date"):
+                    property_data["creation_date"] = property_data["creation_date"].strftime("%Y-%m-%d")
+
+                if property_data.get("year_of_construction"):
+                    try:
+                        property_data["year_of_construction"] = str(property_data["year_of_construction"])[:10]
+                    except:
+                        pass
+                print("PROPERTY DATA =", property_data)    
             if property_data and property_data.get("property_photo"):
                 property_data["property_photo"] = base64.b64encode(property_data["property_photo"]).decode("utf-8")
 
@@ -820,13 +913,25 @@ def list_property():
 
         properties = cursor.fetchall()
 
+        
+
         # Convert BLOB to Base64 for displaying images
+        # Convert numeric property code to PPC00001 format
+        for prop in properties:
+            if prop.get("property_code"):
+                prop["property_code"] = f"PPC{int(prop['property_code']):05d}"
+
+# Convert BLOB to Base64 for displaying images
         for prop in properties:
             if prop["property_photo"]:
-                prop["property_photo"] = base64.b64encode(prop["property_photo"]).decode('utf-8')
+                prop["property_photo"] = base64.b64encode(
+                    prop["property_photo"]
+                ).decode("utf-8")
 
-        return jsonify({"success": True, "properties": properties})
-
+        return jsonify({
+            "success": True,
+            "properties": properties
+        })
     except mysql.connector.Error as err:
         print("❌ SQL Error:", err)
         return jsonify({"success": False, "error": str(err)})
@@ -936,16 +1041,21 @@ def property_update():
             pass
 @app.route("/add_tenant", methods=["POST"])
 def add_tenant():
+    conn = None
+    cursor = None
     try:
+        
         conn = get_owners_db()
         cursor = conn.cursor()
-
-        # Read uploaded files as binary
+         
         def read_file(field_name):
             file = request.files.get(field_name)
             if file and file.filename:
-                return file.read()  # read binary
+                return file.read()
             return None
+
+
+        
 
         data = (
             request.form.get("tenant_name"),
@@ -993,16 +1103,30 @@ def add_tenant():
 
         cursor.execute(insert_query, data)
         conn.commit()
-        new_id = cursor.lastrowid
 
-        return jsonify({"success":f"Tenant added successfully! Tenant Code: {new_id}"})
+        new_id = cursor.lastrowid
+        tenant_id = f"TTN{new_id:05d}"
+
+        return jsonify({
+           "success": True,
+           "message": f"Tenant added successfully! Tenant ID: {tenant_id}"
+        })
  
-    except Error as e:
-        return jsonify({"success": False, "error": str(e)}), 500
+    except Exception as e:
+        print("ADD TENANT ERROR:", str(e))
+        import traceback
+        traceback.print_exc()
+
+        return jsonify({
+         "success": False,
+         "error": str(e)
+        }), 500
 
     finally:
-        if conn.is_connected():
+        if cursor:
             cursor.close()
+
+        if conn and conn.is_connected():
             conn.close()
 
 @app.route("/modify_tenant/search", methods=["POST"])
@@ -1207,7 +1331,10 @@ def tenant_delete_api(contract_number):
 @app.route("/add_contract", methods=["POST"])
 def add_contract():
     data = request.get_json()
+    
     conn = get_owners_db()
+
+
     cur = conn.cursor()
 
     # Fields expected from frontend
@@ -1221,12 +1348,11 @@ def add_contract():
     ]
 
     sanitized_data = {field: (data.get(field) or None) for field in fields}
+    
 
     # Auto-filled system fields
     sanitized_data.update({
-        "move_in_date": sanitized_data["contract_start_date"],
-        "first_time_move_in_date": sanitized_data["contract_start_date"],
-        "contract_termination_date": sanitized_data["contract_end_date"],
+        "move_in_date": data.get("move_in_date") or sanitized_data["contract_start_date"],
         "move_out_date": sanitized_data["contract_end_date"],
         "contract_renewal_date": sanitized_data["contract_end_date"],
         "contract_close_date": sanitized_data["contract_end_date"]
@@ -1239,7 +1365,7 @@ def add_contract():
          rent_amount, deposit_amount, notice_period,
          rent_payment_mode, rent_payment_type, deposit_payment_type,
          new_or_old_tenant, rent_due_day, created_by,
-         move_in_date, first_time_move_in_date, contract_termination_date,
+         move_in_date,
          move_out_date, contract_renewal_date, contract_close_date)
         VALUES 
         (%(property_code)s, %(tenant_id)s, %(tenant_name)s,
@@ -1247,24 +1373,42 @@ def add_contract():
          %(rent_amount)s, %(deposit_amount)s, %(notice_period)s,
          %(rent_payment_mode)s, %(rent_payment_type)s, %(deposit_payment_type)s,
          %(new_or_old_tenant)s, %(rent_due_day)s, %(created_by)s,
-         %(move_in_date)s, %(first_time_move_in_date)s, %(contract_termination_date)s,
+         %(move_in_date)s, 
          %(move_out_date)s, %(contract_renewal_date)s, %(contract_close_date)s)
     """
 
-    cur.execute(insert_query, sanitized_data)
-    conn.commit()
-    contract_id = cur.lastrowid
+    try:
+        print("RAW DATA =", data)
+        print("SANITIZED DATA =", sanitized_data)
+
+        cur.execute(insert_query, sanitized_data)
+        conn.commit()
+
+        contract_id = cur.lastrowid
+        print("✅ CONTRACT SAVED:", contract_id)
+
+    except Exception as e:
+        import traceback
+        print("❌ CONTRACT ERROR:", str(e))
+        traceback.print_exc()
+
+        return jsonify({
+           "success": False,
+           "message": str(e)
+        }), 500
 
     cur.close()
     conn.close()
 
     return jsonify({"success": True, "contract_id": contract_id})
 # ----------------- GET PROPERTY BY CODE -----------------
-@app.route("/property/<int:property_code>", methods=["GET"])
+@app.route("/property/<property_code>", methods=["GET"])
 def get_property(property_code):
     try:
         conn = get_owners_db()
         cursor = conn.cursor(dictionary=True)
+
+        property_code = property_code.replace("PPC", "")
 
         cursor.execute("SELECT * FROM property WHERE property_code = %s", (property_code,))
         result = cursor.fetchone()
@@ -1295,15 +1439,17 @@ def get_property(property_code):
         }), 500
 
 # ----------------- GET TENANT BY CODE -----------------
-@app.route("/tenant/<int:tenant_code>", methods=["GET"])
+@app.route("/tenant/<tenant_code>", methods=["GET"])
 def get_tenant(tenant_code):
     try:
         conn = get_owners_db()
         cursor = conn.cursor(dictionary=True)
 
+        numeric_id = tenant_code.replace("TTN", "")
+
         cursor.execute(
             "SELECT * FROM TenancyContracts WHERE TenancyContractNumber = %s",
-            (tenant_code,)
+            (numeric_id,)
         )
         result = cursor.fetchone()
 
@@ -1311,6 +1457,7 @@ def get_tenant(tenant_code):
         conn.close()
 
         if result:
+            result["display_tenant_id"] = f"TTN{int(result['TenancyContractNumber']):05d}"
             # Convert BLOB fields to base64 strings
             blob_fields = [
                 "PassportCopyPath",
@@ -1397,7 +1544,7 @@ def modify_contract():
                 creation_date=%s,
                 contract_renewal_date=%s,
                 first_time_move_in_date=%s,
-                rent_due_day=%s
+                
             WHERE contract_id=%s
         """
 
@@ -1627,11 +1774,10 @@ def list_contracts():
         # ✅ Join contract_master with property_master to fetch property details
         query = """
         SELECT 
-            c.contract_id,
-            p.property_code,
+            CONCAT('CCN', LPAD(c.contract_id, 5, '0')) AS contract_id,
+            CONCAT('PPC', LPAD(p.property_code, 5, '0')) AS property_code,
             p.Building_Name,
-        
-            c.tenant_id,
+            CONCAT('TTN', LPAD(t.TenancyContractNumber, 5, '0')) AS tenant_id,
             c.tenant_name,
             c.contract_start_date,
             c.contract_end_date,
@@ -1656,7 +1802,9 @@ def list_contracts():
             c.total_rent_received,
             c.total_rent_to_be_received
         FROM contract_master c
-        LEFT JOIN property p ON c.property_id = p.property_code
+        LEFT JOIN property p
+        ON c.property_id = p.property_code
+        LEFT JOIN tenancycontracts t ON c.tenant_id = t.TenancyContractNumber
         ORDER BY c.contract_id DESC
         """
         cursor.execute(query)
@@ -1810,10 +1958,21 @@ def add_fintrans():
                 %(BankName)s, %(BankCity)s, %(IFSCCode)s, %(ChequeStatus)s, %(CreatedBy)s, CURDATE()
             )
         """
+        # Get tenant_id from contract_master
+        cursor.execute("""
+        SELECT tenant_id
+        FROM contract_master
+        WHERE contract_id=%s
+        """, (data.get("contract_id"),))
+
+        contract = cursor.fetchone()
+
+        tenant_id = contract["tenant_id"] if contract else None
 
         params = {
             "PropertyCode": none_if_empty(data.get("property_code")),
-            "TenancyContractNumber": none_if_empty(data.get("contract_id")),
+           # "TenancyContractNumber": none_if_empty(data.get("contract_id")),
+            "TenancyContractNumber": tenant_id,
             "ReceiptPayment": none_if_empty(data.get("receipt_payment")),
             "ReceiptPaymentReason": none_if_empty(data.get("receipt_payment_reason")),
             "ModeOfPayment": none_if_empty(data.get("mode_of_payment")),
@@ -1837,8 +1996,8 @@ def add_fintrans():
         reason = (params.get("ReceiptPaymentReason") or "").lower()
         amount = params.get("TrAmount")
         mode = params.get("ModeOfPayment")
-        contract_id = params.get("TenancyContractNumber")
-
+        #contract_id = params.get("TenancyContractNumber")
+        contract_id = data.get("contract_id")
         if contract_id and amount:
             if reason == "rent":
                 cursor.execute("""
@@ -1896,11 +2055,22 @@ def add_fin():
                 %(BankName)s, %(BankCity)s, %(IFSCCode)s, %(ChequeStatus)s, %(CreatedBy)s, CURDATE()
             )
         """
+        # Get tenant_id from contract_master
+        cursor.execute("""
+        SELECT tenant_id
+        FROM contract_master
+        WHERE contract_id=%s
+        """, (data.get("contract_id"),))
+
+        contract = cursor.fetchone()
+
+        tenant_id = contract["tenant_id"] if contract else None
 
         params = {
             "PropertyCode": none_if_empty(data.get("PropertyCode") or data.get("property_id")),
-            "TenancyContractNumber": none_if_empty(data.get("TenancyContractNumber") or data.get("contract_id")),
-"ReceiptPayment": none_if_empty(data.get("ReceiptPayment") or data.get("receipt_payment")),
+           # "TenancyContractNumber": none_if_empty(data.get("TenancyContractNumber") or data.get("contract_id")),
+            "TenancyContractNumber": tenant_id,
+            "ReceiptPayment": none_if_empty(data.get("ReceiptPayment") or data.get("receipt_payment")),
             "ReceiptPaymentReason": none_if_empty(data.get("ReceiptPaymentReason")),
             "ModeOfPayment": none_if_empty(data.get("ModeOfPayment")),
             "TrDate": none_if_empty(data.get("TrDate")),
@@ -1922,7 +2092,8 @@ def add_fin():
         reason = (params.get("ReceiptPaymentReason") or "").strip().lower()
         amount = params.get("TrAmount")
         mode = params.get("ModeOfPayment")
-        contract_id = params.get("TenancyContractNumber")
+        #contract_id = params.get("TenancyContractNumber")
+        contract_id = data.get("contract_id")
 
         print("🔍 Reason:", reason, "Amount:", amount, "Mode:", mode, "CID:", contract_id)
 
@@ -1966,15 +2137,49 @@ def get_contract_by_id(contract_id):
     try:
         conn = get_owners_db()
         cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT * FROM contract_master WHERE contract_id = %s", (contract_id,))
+
+        cursor.execute("""
+            SELECT
+                c.contract_id,
+                c.property_id,
+                c.tenant_id,
+                c.tenant_name,
+
+                t.TenantEmailID AS tenant_email,
+                t.TenantMobileNumber AS tenant_mobile,
+                t.TenantNationality AS tenant_nationality
+
+            FROM contract_master c
+            LEFT JOIN TenancyContracts t
+                ON c.tenant_id = t.TenancyContractNumber
+
+            WHERE c.contract_id = %s
+        """, (contract_id,))
+
         contract = cursor.fetchone()
-        conn.close()
         if contract:
-            return jsonify({"success": True, "contract": contract})
+           contract["contract_code"] = f"CCN{contract['contract_id']:05d}"
+           contract["property_code"] = f"PPC{contract['property_id']:05d}"
+           contract["tenant_code"] = f"TTN{contract['tenant_id']:05d}"
+        cursor.close()
+        conn.close()
+
+        if contract:
+            return jsonify({
+                "success": True,
+                "contract": contract
+            })
         else:
-            return jsonify({"success": False, "message": "Contract not found"})
+            return jsonify({
+                "success": False,
+                "message": "Contract not found"
+            })
+
     except Exception as e:
-        return jsonify({"success": False, "message": str(e)})
+        return jsonify({
+            "success": False,
+            "message": str(e)
+        }), 500
 @app.route("/get_contract_details/<int:contract_id>")
 def get_contract_details(contract_id):
     try:
@@ -1985,10 +2190,10 @@ def get_contract_details(contract_id):
         # Use proper column names and alias property_id → property_code
         cursor.execute("""
             SELECT 
-                contract_id,
-             property_id,
-                tenant_id,
-                tenant_name
+               contract_id,
+               property_id,
+               tenant_id,
+               tenant_name
             FROM contract_master
             WHERE contract_id = %s
         """, (contract_id,))
@@ -2096,7 +2301,12 @@ def get_contract_details(contract_id):
         """, (contract["property_id"], contract["tenant_name"]))
         tenancy_info = cursor.fetchone()
 
-        tenancy_contract_number = tenancy_info["TenancyContractNumber"] if tenancy_info else None
+        print("TENANCY INFO =", tenancy_info)
+
+        tenancy_contract_number = None
+
+        if tenancy_info:
+            tenancy_contract_number = tenancy_info.get("TenancyContractNumber")
 
         # 4️⃣ Response
         result = {
@@ -2275,10 +2485,13 @@ def fintrans_list():
     try:
         cursor = conn.cursor(dictionary=True)
         query = """
-            SELECT f.*, t.TenantName
-            FROM FinTrans f
-            LEFT JOIN TenancyContracts t ON f.TenancyContractNumber = t.TenancyContractNumber
-            ORDER BY f.FinTransRefNo DESC
+        SELECT
+          f.*,
+          c.tenant_name AS TenantName
+        FROM FinTrans f
+        LEFT JOIN contract_master c
+        ON f.TenancyContractNumber = c.contract_id
+        ORDER BY f.FinTransRefNo DESC
         """
         cursor.execute(query)
         records = cursor.fetchall()
@@ -2305,11 +2518,14 @@ def search_fintrans():
     try:
         cursor = conn.cursor(dictionary=True)
         sql = """
-            SELECT f.*, t.TenantName
-            FROM FinTrans f
-            LEFT JOIN TenancyContracts t ON f.TenancyContractNumber = t.TenancyContractNumber
-            WHERE f.PropertyCode LIKE %s OR f.FinTransRefNo LIKE %s
-            ORDER BY f.FinTransRefNo DESC
+        SELECT
+          f.*,
+          c.tenant_name AS TenantName
+        FROM FinTrans f
+        LEFT JOIN contract_master c
+        ON f.TenancyContractNumber = c.contract_id
+        WHERE f.PropertyCode LIKE %s OR f.FinTransRefNo LIKE %s
+        ORDER BY f.FinTransRefNo DESC
         """
         cursor.execute(sql, (f"%{query}%", f"%{query}%"))
         results = cursor.fetchall()
