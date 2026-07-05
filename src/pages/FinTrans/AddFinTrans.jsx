@@ -23,6 +23,7 @@ const AddFinTrans = () => {
     bank_city: "",
     ifsc_code: "",
     cheque_status: "",
+    remarks: "",
     created_by: "admin",
     creation_date: new Date().toISOString().split("T")[0],
   });
@@ -109,7 +110,22 @@ const handleSubmit = async (e) => {
   const paymentModes = ["Cash", "Cheque", "Online"];
   const reasons = ["Rent", "Rent Deposit", "Maintenance", "Electrical bill", "Water Bill", "Others"];
   const chequeStatuses = ["Cleared", "Bounced"];
+  const labelStyle = {display: "block", fontWeight: "600", marginBottom: "6px", color: "#333",};
 
+  const inputStyle = {
+    width: "100%",
+    padding: "12px",
+    marginBottom:"15px",
+    border: "1px solid #ccc",
+    borderRadius: "8px",
+    fontSize: "14px",
+    boxSizing: "border-box",
+  };
+
+  const readOnlyStyle = {
+    ...inputStyle,
+    background: "#f5f5f5",
+  };
   return (
     <div style={{ fontFamily: "Arial, sans-serif", padding: "20px" }}>
       <h2 style={{ textAlign: "center", background: "#34495e", color: "white", padding: "15px 0" }}>
@@ -120,16 +136,19 @@ const handleSubmit = async (e) => {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: "15px",
-            margin: "20px 0",
+            gridTemplateColumns: "repeat(3, minmax(280px, 1fr))",
+            columnGap: "25px",
+            rowGap: "18px",
+            marginTop: "25px",
+            alignItems: "start",
+            
           }}
         >
           <div>
           <label>Contract ID</label>
           <input
             type="text"
-            value={"CCN" + String(formData.contract_id).padStart(5, "0")}
+            value={formData.contract_code}
             readOnly
             style={{ background: "#f0f0f0" }}
           />
@@ -139,7 +158,7 @@ const handleSubmit = async (e) => {
             <label>Property Code</label>
             <input
               type="text"
-              value={"PPC" + String(formData.property_code).padStart(5, "0")}
+              value={formData.property_code}
               readOnly
               style={{ background: "#f0f0f0" }}
             />
@@ -149,7 +168,7 @@ const handleSubmit = async (e) => {
             <label>Tenant ID</label>
             <input
               type="text"
-              value={"TTN" + String(formData.tenant_id).padStart(5, "0")}
+              value={formData.tenant_code}
               readOnly
               style={{ background: "#f0f0f0" }}
             />
@@ -158,6 +177,35 @@ const handleSubmit = async (e) => {
           <div>
             <label>Tenant Name</label>
             <input type="text" name="tenant_name" value={formData.tenant_name} readOnly style={{ background: "#f0f0f0" }} />
+          </div>
+          <div>
+            <label>Tenant Email</label>
+            <input
+              type="text"
+              value={formData.tenant_email}
+              readOnly
+              style={{ background: "#f0f0f0" }}
+            />
+          </div>
+
+          <div>
+            <label>Tenant Mobile</label>
+            <input
+              type="text"
+              value={formData.tenant_mobile}
+              readOnly
+              style={{ background: "#f0f0f0" }}
+            />
+          </div>
+
+          <div>
+            <label>Tenant Nationality</label>
+            <input
+              type="text"
+              value={formData.tenant_nationality}
+              readOnly
+              style={{ background: "#f0f0f0" }}
+            />
           </div>
 
           <div>
@@ -240,6 +288,24 @@ const handleSubmit = async (e) => {
               </div>
             </>
           )}
+        </div>
+        <div style={{ marginTop: "20px" }}>
+          <label>Remarks</label>
+
+          <textarea
+            name="remarks"
+            value={formData.remarks}
+            onChange={handleChange}
+            placeholder="Enter any additional remarks"
+            rows="4"
+            style={{
+              width: "100%",
+              padding: "10px",
+              border: "1px solid #ccc",
+              borderRadius: "5px",
+              boxSizing: "border-box"
+            }}
+          />
         </div>
 
         <div style={{ textAlign: "center", marginTop: "30px" }}>

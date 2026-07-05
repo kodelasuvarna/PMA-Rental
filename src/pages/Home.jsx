@@ -1,126 +1,45 @@
 import React, { useEffect, useState } from "react";
 import "./Home.css";
+import { Link } from "react-router-dom";
 // import  from "react-router-dom";
 const Home = () => {
-  const [slideIndex, setSlideIndex] = useState(0);
+  // const [slideIndex, setSlideIndex] = useState(0);
+  const [owners, setOwners] = useState([]);
+  const [properties, setProperties] = useState([]);
+  const [ownerProperties, setOwnerProperties] = useState([]);
 
-  const images = [
-    "/image1.jpeg",
-    "/image2.jpeg",
-    "/image3.webp",
-  ];
+  // const images = ["/image1.jpeg", "/image2.jpeg", "/image3.webp"];
 
+  // useEffect(() => {
+  //   const interval = setInterval(() => {
+  //     setSlideIndex((prev) => (prev + 1) % images.length);
+  //   }, 3000);
+  //   return () => clearInterval(interval);
+  // }, []);
   useEffect(() => {
-    const interval = setInterval(() => {
-      setSlideIndex((prev) => (prev + 1) % images.length);
-    }, 3000);
-    return () => clearInterval(interval);
+    fetch("http://localhost:5000/dashboard")
+      .then((res) => res.json())
+      .then((data) => {
+        setOwners(data.recentOwners || []);
+        setProperties(data.recentProperties || []);
+        setOwnerProperties(data.ownerProperties || []);
+      })
+      .catch(console.error);
   }, []);
 
-  const nextSlide = (n) => {
-    setSlideIndex((prev) => (prev + n + images.length) % images.length);
-  };
+  // const nextSlide = (n) => {
+  //   setSlideIndex((prev) => (prev + n + images.length) % images.length);
+  // };
 
   return (
     <div>
-      <nav>
-        <ul>
-          <li><a href="/index">🏠 Home</a></li>
-          <li>
-            <a href="/index">👤 Owners</a>
-            <ul>
-              <li><a href="owners/AddOwner">Add Owner</a></li>
-              <li><a href="owners/ModifyOwner">Edit Owner</a></li>
-              <li><a href="owners/DeleteOwner">Delete Owner</a></li>
-              <li><a href="owners/OwnersList">List Owners</a></li>
-            </ul>
-          </li>
- <li>
-            <a href="/index">🏢 Properties</a>
-            <ul>
-              <li><a href="property/AddProperty">Add Property</a></li>
-              <li><a href="property/ModifyProperty">Edit Property</a></li>
-              <li><a href="property/DeleteProperty">Delete Property</a></li>
-              <li><a href="property/ListProperty">List Properties</a></li>
-              <li><a href="/ViewProperty">View Property</a></li>
-
-            </ul>
-          </li>
-
-          <li>
-            <a href="/index">👥 Tenants</a>
-            <ul>
-              <li><a href="Tenants/AddTenant">Add Tenant</a></li>
-              <li><a href="Tenants/ModifyTenant">Edit Tenant</a></li>
-              <li><a href="Tenants/DeleteTenant">Delete Tenant</a></li>
-              <li><a href="Tenants/ListTenant">List of Tenants</a></li>
-                <li><a href="/ViewTenant">View Tenants</a></li>
-
-            </ul>
-          </li>
-
-           <li>
-            <a href="/index">📄Contracts</a> 
-             <ul>
-              <li><a href="contractmaster/AddContract">Add Contract</a></li>
-              <li><a href="contractmaster/ModifyContract">Edit Contracts</a></li>
-              <li><a href="contractmaster/DeleteContract">Delete Contract</a></li>
-              <li><a href="contractmaster/ListContract">List Contracts</a></li>
-            </ul>
-          </li> 
-            <li>
-            <a href="/index">📄FinTrans</a> 
-             <ul>
-              <li><a href="Fintrans/AddFin">Add FinTrans</a></li>
-              <li><a href="Fintrans/EditFinTrans">Edit FinTrans</a></li>
-              <li><a href="Fintrans/ListFinTrans">List FinTrans</a></li>
-            </ul>
-          </li> 
-            <li>
-            <a href="/index">🧰 Services</a> 
-             <ul>
-              <li><a href="ServiceTrans/AddServTrans">Add Service</a></li>
-              <li><a href="ServiceTrans/EditServTrans">Edit Service</a></li>
-              <li><a href="ServiceTrans/ListServTrans">List Services</a></li>
-            </ul>
-          </li> 
-
-          <li>
-            <a href="/">📊 Reports</a>
-            <ul>
-              <li><a href="/">Owner Report</a></li>
-              <li><a href="/">Property Report</a></li>
-            </ul>
-          </li>          
-                    <li style={{ marginLeft: "auto" }}>
-      <button
-        onClick={() => {
-          localStorage.removeItem("token"); // Or sessionStorage.clear()
-          window.location.href = "/login";  // Redirect to login
-        }}
-        style={{
-          color: "white",
-          padding: "20px",
-          margin:"0",
-          border: "none",
-          borderRadius: "5px",
-          cursor: "pointer",
-          display:"flex",
-
-        }}
-      >
-         Logout
-      </button>
-    </li>
-
-        </ul>
-      </nav>
-
       <div style={{ padding: "20px" }}>
-        <h2 style={{ textAlign: "center" }}>Welcome to Property Management App</h2>
+        <h2 style={{ textAlign: "center" }}>
+          Welcome to Property Management App
+        </h2>
       </div>
 
-      <div className="slideshow-container">
+      {/* <div className="slideshow-container">
         {images.map((img, i) => (
           <div
             className="slide"
@@ -130,12 +49,127 @@ const Home = () => {
             <img src={img} alt={`Slide ${i + 1}`} />
           </div>
         ))}
-{/* <button className="prev" onClick={() => nextSlide(-1)} aria-label="Previous Slide">
-  &#10094;
-</button>
-<button className="next" onClick={() => nextSlide(1)} aria-label="Next Slide">
-  &#10095;
-</button> */}
+        
+      </div> */}
+      <div className="summary-grid">
+        <div className="summary-card">
+          <h2>{owners.length}</h2>
+          <p>Total Owners</p>
+        </div>
+
+        <div className="summary-card">
+          <h2>{properties.length}</h2>
+          <p>Recent Properties</p>
+        </div>
+
+        <div className="summary-card">
+          <h2>{ownerProperties.length}</h2>
+          <p>Owner Relations</p>
+        </div>
+
+        <div className="summary-card">
+          <h2>🏠</h2>
+          <p>Property Management</p>
+        </div>
+      </div>
+      <div className="dashboard-grid">
+        <div className="dashboard-card">
+          <div className="card-header">
+            <h3>Recent Owners</h3>
+
+            <Link to="/owners/OwnersList">View all</Link>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Email</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {owners.map((o) => (
+                <tr key={o.owner_code}>
+                  <td>{`OW${String(o.owner_code).padStart(5, "0")}`}</td>
+                  <td>{o.owner_name}</td>
+                  <td>{o.email}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Recent Properties */}
+
+        <div className="dashboard-card">
+          <div className="card-header">
+            <h3>Recent Properties</h3>
+
+            <Link to="/property/ListProperty">View all</Link>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Owner</th>
+                <th>Type</th>
+                <th>City</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {properties.map((p) => (
+                <tr key={p.property_code}>
+                  <td>{p.property_code}</td>
+                  <td>{p.name}</td>
+                  <td>{p.owner_name}</td>
+                  <td>{p.property_type}</td>
+                  <td>{p.city}</td>
+                  <td>{p.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Owners & Properties */}
+
+        <div className="dashboard-card full">
+          <div className="card-header">
+            <h3>Owners & Properties</h3>
+
+            <Link to="/owners/OwnersList">Manage owners</Link>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Owner</th>
+                <th>Email</th>
+                <th>Properties</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {ownerProperties.map((o) => (
+                <tr key={o.owner_code}>
+                  <td>
+                    {`OW${String(o.owner_code).padStart(5, "0")}`}
+                    <br />
+                    {o.owner_name}
+                  </td>
+                  <td>{o.email}</td>
+                  <td>{o.properties || "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

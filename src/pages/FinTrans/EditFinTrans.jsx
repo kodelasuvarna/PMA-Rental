@@ -42,7 +42,7 @@ const EditFinTrans = () => {
   ];
 
   const handleSearch = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!refNo) return alert("Enter a Transaction Reference Number");
 
     try {

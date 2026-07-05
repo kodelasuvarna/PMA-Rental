@@ -24,7 +24,8 @@ const ListServTrans = () => {
   const handleFilter = (status) => {
     setFilterStatus(status);
     if (!status) setFiltered(records);
-    else setFiltered(records.filter((r) => r.StatusOfServiceRequest === status));
+    else
+      setFiltered(records.filter((r) => r.StatusOfServiceRequest === status));
   };
 
   const handleSearch = (q) => {
@@ -36,13 +37,19 @@ const ListServTrans = () => {
           r.ServiceRequestDescription?.toLowerCase().includes(q) ||
           r.TenantName?.toLowerCase().includes(q) ||
           r.PropertyCode?.toString().includes(q) ||
-          r.building_name?.toLowerCase().includes(q)
-      )
+          r.building_name?.toLowerCase().includes(q),
+      ),
     );
   };
 
   return (
-    <div style={{ fontFamily: "Arial, sans-serif", padding: 20, background: "#f0f2f5" }}>
+    <div
+      style={{
+        fontFamily: "Arial, sans-serif",
+        padding: 20,
+        background: "#f0f2f5",
+      }}
+    >
       <h2
         style={{
           textAlign: "center",
@@ -104,9 +111,9 @@ const ListServTrans = () => {
               }}
             >
               <option value="">All</option>
-              <option value="OP">Open</option>
-              <option value="IP">In Progress</option>
-              <option value="CL">Closed</option>
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Closed">Closed</option>
             </select>
 
             <Link
@@ -142,7 +149,6 @@ const ListServTrans = () => {
                   "Est. Cost",
                   "Act. Cost",
                   "Status",
-                  
                 ].map((h) => (
                   <th key={h} style={thStyle}>
                     {h}
@@ -152,24 +158,29 @@ const ListServTrans = () => {
             </thead>
             <tbody>
               {filtered.map((r, i) => (
-                <tr key={r.SequenceNo} style={{ background: i % 2 === 0 ? "#fafafa" : "#fff" }}>
+                <tr
+                  key={r.SequenceNo}
+                  style={{ background: i % 2 === 0 ? "#fafafa" : "#fff" }}
+                >
                   <td style={tdStyle}>{r.SequenceNo}</td>
                   <td style={tdStyle}>{r.building_name || r.PropertyCode}</td>
                   <td style={tdStyle}>{r.TenantName || "-"}</td>
                   <td style={tdStyle}>{r.ServiceRequestType}</td>
                   <td style={tdStyle}>{r.ServiceRequestDescription}</td>
                   <td style={tdStyle}>{r.ServiceRequestLoginDate}</td>
-                  <td style={tdStyle}>{r.ServiceRequestEstimatedCost || "-"}</td>
+                  <td style={tdStyle}>
+                    {r.ServiceRequestEstimatedCost || "-"}
+                  </td>
                   <td style={tdStyle}>{r.ServiceRequestActualCost || "-"}</td>
                   <td style={tdStyle}>
                     <span
                       style={{
                         backgroundColor:
-                          r.StatusOfServiceRequest === "OP"
+                          r.StatusOfServiceRequest === "Open"
                             ? "#f1c40f"
-                            : r.StatusOfServiceRequest === "IP"
-                            ? "#3498db"
-                            : "#2ecc71",
+                            : r.StatusOfServiceRequest === "In Progress"
+                              ? "#3498db"
+                              : "#2ecc71",
                         color: "white",
                         padding: "4px 8px",
                         borderRadius: 6,

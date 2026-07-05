@@ -98,12 +98,12 @@ const handleSubmit = async (e) => {
       // ✅ Prepare data for FinTrans
       const contractData = {
         contract_id: result.contract_id,
-        property_code: formData.PropertyCode,
-        tenant_id: formData.TenantID,
-        tenant_name: formData.TenantName,
-        tenant_email: formData.TenantEmailID,
-        rent_amount: formData.RentAmount,
-        deposit_amount: formData.DepositAmount,
+        property_code: formData.property_code,
+        tenant_id: formData.tenant_id,
+        tenant_name: formData.tenant_name,
+        tenant_email: formData.tenant_email,
+        rent_amount: formData.rent_amount,
+        deposit_amount: formData.deposit_amount,
       };
 
       // ✅ Store locally

@@ -1970,7 +1970,7 @@ def add_fintrans():
         tenant_id = contract["tenant_id"] if contract else None
 
         params = {
-            "PropertyCode": none_if_empty(data.get("property_code")),
+            "PropertyCode": none_if_empty(data.get("property_id")),
            # "TenancyContractNumber": none_if_empty(data.get("contract_id")),
             "TenancyContractNumber": tenant_id,
             "ReceiptPayment": none_if_empty(data.get("receipt_payment")),
@@ -2581,24 +2581,43 @@ def add_servtrans():
         # ----- Insert SQL -----
         query = """
             INSERT INTO ServTrans (
-                PropertyCode, TenancyContractNumber, ServiceRequestType,
-                ServiceRequestDescription, ServiceRequestLoginDate,
-                ServiceRequestAttendedBy, ServiceRequestStartDate,
-                ServiceRequestEstimatedCost, ServiceRequestActualCost,
-                ServiceRequestEndDate, Description, StatusOfServiceRequest,
-                CreatedBy, CreationDate
+               PropertyCode,
+               TenancyContractNumber,
+               ServiceRequestType,
+               ServiceRequestDescription,
+               ServiceRequestLoginDate,
+               ServiceRequestAttendedBy,
+               ServiceRequestStartDate,
+               ServiceRequestEstimatedCost,
+               ServiceRequestActualCost,
+               ServiceRequestEndDate,
+               Description,
+               StatusOfServiceRequest,
+               CreatedBy,
+               CreationDate,
+               ServiceFile
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
 
         values = (
-            property_code, tenancy_contract_number, service_request_type,
-            service_request_description, service_request_login_date,
-            service_request_attended_by, service_request_start_date,
-            service_request_estimated_cost, service_request_actual_cost,
-            service_request_end_date, description, status_of_service_request,
-            created_by, creation_date
+            property_code,
+            tenancy_contract_number,
+            service_request_type,
+            service_request_description,
+            service_request_login_date,
+            service_request_attended_by,
+            service_request_start_date,
+            service_request_estimated_cost,
+            service_request_actual_cost,
+            service_request_end_date,
+            description,
+            status_of_service_request,
+            created_by,
+            creation_date,
+            file_path        # <-- New field
         )
+
 
         cursor.execute(query, values)
         if service_request_actual_cost:
@@ -2724,6 +2743,186 @@ def update_servtrans(sequence_no):
             cursor.close()
             conn.close()
 
+
+#---------------------dashbord tab-------------------#
+@app.route("/dashboard_stats", methods=["GET"])
+def dashboard_stats():
+    conn = get_owners_db()
+
+    if not conn:
+        return jsonify({"success": False, "message": "Database connection failed"}), 500
+
+    try:
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute("SELECT COUNT(*) AS total FROM owner")
+        owners = cursor.fetchone()["total"]
+
+        cursor.execute("SELECT COUNT(*) AS total FROM property")
+        properties = cursor.fetchone()["total"]
+
+        cursor.execute("SELECT COUNT(*) AS total FROM tenancycontracts")
+        tenants = cursor.fetchone()["total"]
+
+        cursor.execute("SELECT COUNT(*) AS total FROM contract_master")
+        contracts = cursor.fetchone()["total"]
+
+        cursor.execute("SELECT COUNT(*) AS total FROM fintrans")
+        fintrans = cursor.fetchone()["total"]
+
+        cursor.execute("SELECT COUNT(*) AS total FROM servtrans")
+        servtrans = cursor.fetchone()["total"]
+
+        return jsonify({
+            "owners": owners,
+            "properties": properties,
+            "tenants": tenants,
+            "contracts": contracts,
+            "financialTransactions": fintrans,
+            "serviceTransactions": servtrans
+        })
+
+    except Exception as e:
+        print(e)
+        return jsonify({"success": False, "message": str(e)}), 500
+
+    finally:
+        cursor.close()
+        conn.close()
 # ---------------------- Run Server ----------------------
+@app.route("/dashboard", methods=["GET"])
+def dashboard():
+    try:
+        connection = get_owners_db()
+        cursor = connection.cursor(dictionary=True)
+
+        # ===========================
+        # Recent Owners
+        # ===========================
+        cursor.execute("""
+        SELECT
+           p.property_code,
+           p.name,
+           CONCAT(o.first_name, ' ', o.last_name) AS owner_name,
+           p.property_type,
+           p.city,
+           p.status
+        FROM property p
+        LEFT JOIN owner o
+           ON p.primary_owner_code = o.owner_code
+        ORDER BY p.property_code DESC
+        LIMIT 5
+        """)
+        recentOwners = cursor.fetchall()
+
+        # ===========================
+        # Recent Properties
+        # ===========================
+        cursor.execute("""
+            SELECT
+                property_code,
+                name,
+                primary_owner_code,
+                property_type,
+                city,
+                status
+            FROM property
+            ORDER BY property_code DESC
+            LIMIT 5
+        """)
+        recentProperties = cursor.fetchall()
+
+        # ===========================
+        # Owners & Properties
+        # ===========================
+        cursor.execute("""
+            SELECT
+                o.owner_code,
+                CONCAT(o.first_name,' ',o.last_name) AS owner_name,
+                o.email,
+                GROUP_CONCAT(p.name SEPARATOR ', ') AS properties
+            FROM owner o
+            LEFT JOIN property p
+                 ON p.primary_owner_code = o.owner_code
+            GROUP BY
+                o.owner_code,
+                o.first_name,
+                o.last_name,
+                o.email
+            ORDER BY o.owner_code DESC
+            LIMIT 10
+        """)
+        ownerProperties = cursor.fetchall()
+
+        return jsonify({
+            "recentOwners": recentOwners,
+            "recentProperties": recentProperties,
+            "ownerProperties": ownerProperties
+        })
+
+    except Exception as e:
+        print(e)
+        return jsonify({
+            "success": False,
+            "message": str(e)
+        }), 500
+    try:
+        connection = get_owners_db()
+        cursor = connection.cursor(dictionary=True)
+
+        # Recent Owners
+        cursor.execute("""
+            SELECT
+                OwnerCode,
+                CONCAT(first_name,' ',last_name) AS OwnerName,
+                email AS Email
+            FROM owners
+            ORDER BY OwnerCode DESC
+            LIMIT 5
+        """)
+        recentOwners = cursor.fetchall()
+
+        # Recent Properties
+        cursor.execute("""
+            SELECT
+                property_code AS PropertyCode,
+                name AS PropertyName,
+                owner_name AS OwnerName
+            FROM property
+            ORDER BY property_code DESC
+            LIMIT 5
+        """)
+        recentProperties = cursor.fetchall()
+
+        # Owners + Properties
+        cursor.execute("""
+            SELECT
+                o.OwnerCode,
+                CONCAT(o.first_name,' ',o.last_name) AS OwnerName,
+                o.email AS Email,
+                GROUP_CONCAT(p.name SEPARATOR ', ') AS Properties
+            FROM owners o
+            LEFT JOIN property p
+                ON o.OwnerCode = p.primary_owner_code
+            GROUP BY o.OwnerCode
+            ORDER BY o.OwnerCode DESC
+            LIMIT 5
+        """)
+        ownerProperties = cursor.fetchall()
+
+        return jsonify({
+            "recentOwners": recentOwners,
+            "recentProperties": recentProperties,
+            "ownerProperties": ownerProperties
+        })
+
+    except Exception as e:
+        print(e)
+        return jsonify({
+            "recentOwners": [],
+            "recentProperties": [],
+            "ownerProperties": []
+        })
+
 if __name__ == "__main__":
     app.run(debug=True)

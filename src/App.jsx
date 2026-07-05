@@ -1,5 +1,6 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import Layout from "./components/Layout";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import Home from "./pages/Home.jsx";
@@ -28,7 +29,7 @@ import AddServTrans from "./pages/ServiceTrans/AddServTrans.jsx";
 import EditServTrans from "./pages/ServiceTrans/EditServTrans.jsx";
 import ListServTrans from "./pages/ServiceTrans/ListServTrans.jsx";
 import AddFin from "./pages/FinTrans/AddFin.jsx"
-
+import Dashboard from "./pages/Dashboard";
 
 
 
@@ -39,7 +40,9 @@ const App = () => {
         <Route path="/" element={<Navigate to="/login" />} /> {/* default redirect */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route element={<Layout />}>
         <Route path="/index" element={<Home />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/owners/AddOwner" element={<AddOwner />} />
         <Route path="/owners/ModifyOwner" element={<ModifyOwner />} />
         <Route path="/owners/DeleteOwner" element={<DeleteOwner />} />
@@ -56,17 +59,17 @@ const App = () => {
         <Route path="/contractmaster/ModifyContract" element={<ModifyContract />} />
         <Route path="/contractmaster/DeleteContract" element={<DeleteContract />} />
         <Route path="/contractmaster/ListContract" element={<ListContract />} />
-         <Route path="/property/view_property/:property_code" element={<ViewProperty />} />
+        <Route path="/property/view_property/:property_code" element={<ViewProperty />} />
         <Route path="/Tenants/view_tenant/:tenant_id" element={<ViewTenant />} />
-         <Route path="/FinTrans/AddFinTrans" element={<AddFinTrans />} />
-<Route path="/fintrans/addfintrans/:contract_id" element={<AddFinTrans />} />
-         <Route path="/FinTrans/EditFinTrans" element={<EditFinTrans />} />
-         <Route path="/FinTrans/ListFinTrans" element={<ListFinTrans />} />
-         <Route path="/ServiceTrans/AddServTrans" element={<AddServTrans />} />
-         <Route path="/ServiceTrans/EditServTrans" element={<EditServTrans />} />
-         <Route path="/ServiceTrans/ListServTrans" element={<ListServTrans />} />
-         <Route path="/FinTrans/AddFin" element={<AddFin />} />
-
+        <Route path="/FinTrans/AddFinTrans" element={<AddFinTrans />} />
+        <Route path="/fintrans/addfintrans/:contract_id" element={<AddFinTrans />} />
+        <Route path="/FinTrans/EditFinTrans" element={<EditFinTrans />} />
+        <Route path="/FinTrans/ListFinTrans" element={<ListFinTrans />} />
+        <Route path="/ServiceTrans/AddServTrans" element={<AddServTrans />} />
+        <Route path="/ServiceTrans/EditServTrans" element={<EditServTrans />} />
+        <Route path="/ServiceTrans/ListServTrans" element={<ListServTrans />} />
+        <Route path="/FinTrans/AddFin" element={<AddFin />} />
+        </Route>
       </Routes>
     </Router>
   );
